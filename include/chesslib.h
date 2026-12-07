@@ -71,11 +71,21 @@ int kingMove(Piece **board, Position from, Position to);
 
 /* ---------- partie ---------- */
 
+/* mode de jeu choisi dans le menu.
+   MODE_QUIT : on a ferme la fenetre du menu sans choisir. */
+typedef enum {
+    MODE_QUIT,
+    MODE_VS,       /* deux joueurs sur le meme ordinateur */
+    MODE_IA1,      /* contre l'ordinateur, niveau 1 */
+    MODE_IA2       /* contre l'ordinateur, niveau 2 */
+} GameMode;
+
 /* toute la partie : le plateau et le joueur dont c'est le tour */
 typedef struct Game Game;
 struct Game {
     Piece **board;
     Color player;
+    GameMode mode;          /* le mode choisi dans le menu */
     int hasDoublePawn;      /* 1 si le dernier coup etait un pion de deux cases */
     Position doublePawn;    /* ce pion : il peut etre pris en passant */
 };
@@ -113,6 +123,11 @@ void playGame(Game *game);
 
 #define SQUARE_SIZE 80
 #define WINDOW_SIZE (BOARD_SIZE * SQUARE_SIZE)
+
+/* affiche le menu dans la fenetre et attend un clic sur un bouton.
+   Renvoie le mode choisi, ou MODE_QUIT si on ferme la fenetre. */
+struct SDL_Renderer;
+GameMode showMenu(struct SDL_Renderer *renderer);
 
 /* ouvre la fenetre, dessine le plateau, gere les clics jusqu'a la fermeture */
 void playWindow(Game *game);

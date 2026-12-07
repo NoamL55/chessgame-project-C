@@ -16,6 +16,9 @@ Game *createGame(void)
     initBoard(game->board);
     game->player = WHITE;
 
+    /* deux joueurs par defaut : le vrai mode est choisi dans le menu */
+    game->mode = MODE_VS;
+
     /* au depart, aucun pion ne vient de faire deux cases */
     game->hasDoublePawn = 0;
     game->doublePawn.column = 'A';
