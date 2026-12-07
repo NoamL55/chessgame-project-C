@@ -1,4 +1,4 @@
-#include "piece.h"
+#include "chesslib.h"
 
 /* code d'une piece : lettre de la piece + lettre de la couleur */
 void pieceCode(Piece piece, char code[3])
