@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include "knight.h"
+#include "chesslib.h"
 
 /* deplacement du cavalier */
 int knightMove(Piece **board, Position from, Position to)
