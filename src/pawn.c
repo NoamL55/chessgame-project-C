@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include "pawn.h"
+#include "chesslib.h"
 
 /* deplacement du pion */
 int pawnMove(Piece **board, Position from, Position to)
@@ -10,35 +10,37 @@ int pawnMove(Piece **board, Position from, Position to)
     int startRow = 0;
     int rowsMoved = to.row - from.row;
     int columnGap = abs(to.column - from.column);
+    Position middle;
 
-    /* TODO 1 : le sens de marche et la rangee de depart.
-       Les blancs montent : direction = 1, startRow = 2.
-       Les noirs descendent : direction = -1, startRow = 7.
-       Utilise un if sur pawn.color. */
+    /* le sens de marche et la rangee de depart selon la couleur */
+    if (pawn.color == WHITE) {
+        direction = 1;
+        startRow = 2;
+    } else {
+        direction = -1;
+        startRow = 7;
+    }
+
+    /* avancer d'une case : meme colonne, case d'arrivee vide */
+    if (columnGap == 0 && target.type == EMPTY && rowsMoved == direction) {
+        return 1;
+    }
+
+    /* la case du milieu, celle que le pion traverse en avancant de deux cases */
+    middle.column = from.column;
+    middle.row = from.row + direction;
+
+    /* avancer de deux cases : depuis la rangee de depart, case du milieu vide */
+    if (columnGap == 0 && target.type == EMPTY && from.row == startRow
+        && rowsMoved == 2 * direction && getPiece(board, middle).type == EMPTY) {
+        return 1;
+    }
 
 
-    /* TODO 2 : avancer d'une case.
-       Si columnGap == 0 (meme colonne) ET target.type == EMPTY (case vide)
-       ET rowsMoved == direction : return 1; */
+    /* manger en diagonale : une colonne a cote, une case devant, piece sur la case */
+    if (columnGap == 1 && rowsMoved == direction && target.type != EMPTY) {
+        return 1;
+    }
 
-
-    /* TODO 3 : avancer de deux cases, seulement depuis la rangee de depart.
-       Si columnGap == 0 ET target.type == EMPTY ET from.row == startRow
-       ET rowsMoved == 2 * direction ET la case du milieu est vide : return 1;
-       La case du milieu : getPiece(board, p).type == EMPTY avec p une Position
-       de meme colonne que from et de rangee from.row + direction.
-       (Il te faut une variable Position : declare-la tout en haut.) */
-
-
-    /* TODO 4 : manger en diagonale.
-       Si columnGap == 1 ET rowsMoved == direction ET target.type != EMPTY :
-       return 1; */
-
-    (void)pawn;
-    (void)target;
-    (void)direction;
-    (void)startRow;
-    (void)rowsMoved;
-    (void)columnGap;
     return 0;
 }

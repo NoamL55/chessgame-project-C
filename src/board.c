@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
-#include "board.h"
+#include "chesslib.h"
 
 /* piece d'une case */
 Piece getPiece(Piece **board, Position position)

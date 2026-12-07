@@ -1,13 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
-#include "game.h"
-#include "pawn.h"
-#include "rook.h"
-#include "knight.h"
-#include "bishop.h"
-#include "queen.h"
-#include "king.h"
+#include "chesslib.h"
 
 /* creation de la partie */
 Game *createGame(void)
@@ -22,7 +16,131 @@ Game *createGame(void)
     initBoard(game->board);
     game->player = WHITE;
 
+    /* au depart, aucun pion ne vient de faire deux cases */
+    game->hasDoublePawn = 0;
+    game->doublePawn.column = 'A';
+    game->doublePawn.row = 1;
+
     return game;
+}
+
+/* prise en passant : un pion prend en diagonale le pion adverse qui vient de
+   faire deux cases, et arrive sur la case que ce pion a traversee */
+int isEnPassant(Game *game, Position from, Position to)
+{
+    Piece piece = getPiece(game->board, from);
+    int direction = 1;
+
+    if (piece.color == BLACK) {
+        direction = -1;
+    }
+
+    /* il faut un pion, et un pion adverse qui vient de faire deux cases */
+    if (piece.type != PAWN || !game->hasDoublePawn) {
+        return 0;
+    }
+
+    /* le pion adverse est a cote du notre, et on arrive derriere lui */
+    return game->doublePawn.row == from.row
+        && abs(game->doublePawn.column - from.column) == 1
+        && to.column == game->doublePawn.column
+        && to.row == from.row + direction;
+}
+
+/* la regle de deplacement propre a la piece qui est sur la case from */
+int pieceRule(Piece **board, Position from, Position to)
+{
+    switch (getPiece(board, from).type) {
+        case PAWN:
+            return pawnMove(board, from, to);
+        case ROOK:
+            return rookMove(board, from, to);
+        case KNIGHT:
+            return knightMove(board, from, to);
+        case BISHOP:
+            return bishopMove(board, from, to);
+        case QUEEN:
+            return queenMove(board, from, to);
+        case KING:
+            return kingMove(board, from, to);
+        default:
+            return 0;
+    }
+}
+
+/* le roi de cette couleur est-il attaque ? */
+int isInCheck(Game *game, Color color)
+{
+    Position king;
+    Position from;
+    Piece piece;
+    int row;
+    int column;
+
+    king.column = 'A';
+    king.row = 1;
+
+    /* on cherche la case du roi de cette couleur */
+    for (row = 1; row <= BOARD_SIZE; row++) {
+        for (column = 0; column < BOARD_SIZE; column++) {
+            from.column = 'A' + column;
+            from.row = row;
+            piece = getPiece(game->board, from);
+            if (piece.type == KING && piece.color == color) {
+                king = from;
+            }
+        }
+    }
+
+    /* on regarde chaque piece : peut-elle aller sur la case du roi ? */
+    for (row = 1; row <= BOARD_SIZE; row++) {
+        for (column = 0; column < BOARD_SIZE; column++) {
+            from.column = 'A' + column;
+            from.row = row;
+            piece = getPiece(game->board, from);
+
+            /* une piece adverse qui peut aller sur la case du roi : echec */
+            if (piece.type != EMPTY && piece.color != color
+                && pieceRule(game->board, from, king) == 1) {
+                return 1;
+            }
+        }
+    }
+
+    return 0;
+}
+
+/* joue le coup pour de faux, regarde si notre roi est attaque, puis remet le
+   plateau comme avant. Renvoie 1 si le roi est attaque, sinon 0. */
+int leavesKingInCheck(Game *game, Position from, Position to)
+{
+    Piece piece = getPiece(game->board, from);
+    Piece target = getPiece(game->board, to);
+    Piece taken = game->board[from.row - 1][to.column - 'A'];
+    int passant = isEnPassant(game, from, to);
+    int inCheck;
+
+    /* on joue le coup : la piece arrive en to, from se vide */
+    game->board[to.row - 1][to.column - 'A'] = piece;
+    game->board[from.row - 1][from.column - 'A'].type = EMPTY;
+    game->board[from.row - 1][from.column - 'A'].color = NONE;
+
+    /* prise en passant : le pion pris disparait aussi */
+    if (passant) {
+        game->board[from.row - 1][to.column - 'A'].type = EMPTY;
+        game->board[from.row - 1][to.column - 'A'].color = NONE;
+    }
+
+    inCheck = isInCheck(game, piece.color);
+
+    /* on remet tout comme avant */
+    if (passant) {
+        game->board[from.row - 1][to.column - 'A'] = taken;
+    }
+    game->board[to.row - 1][to.column - 'A'] = target;
+    game->board[from.row - 1][from.column - 'A'] = piece;
+
+    return inCheck;
 }
 
 /* verification d'un coup */
@@ -41,33 +159,54 @@ int isValidMove(Game *game, Position from, Position to)
         return 0;
     }
 
-    /* la regle de deplacement propre a chaque piece */
-    switch (piece.type) {
-        case PAWN:
-            return pawnMove(game->board, from, to);
-        case ROOK:
-            return rookMove(game->board, from, to);
-        case KNIGHT:
-            return knightMove(game->board, from, to);
-        case BISHOP:
-            return bishopMove(game->board, from, to);
-        case QUEEN:
-            return queenMove(game->board, from, to);
-        case KING:
-            return kingMove(game->board, from, to);
-        default:
-            return 0;
+    /* TODO roque : a faire (le roi et la tour n'ont jamais bouge, les cases entre
+       eux sont vides, le roi n'est pas en echec et ne traverse pas une case attaquee) */
+
+    /* il faut la regle de la piece, ou une prise en passant (permise meme
+       si la case d'arrivee est vide) */
+    if (!isEnPassant(game, from, to) && pieceRule(game->board, from, to) == 0) {
+        return 0;
     }
+
+    /* un coup qui laisse notre roi en echec est interdit : cela couvre l'echec,
+       les pieces clouees, et les deux rois cote a cote */
+    if (leavesKingInCheck(game, from, to) == 1) {
+        return 0;
+    }
+
+    return 1;
 }
 
 /* deplacement d'une piece */
 void movePiece(Game *game, Position from, Position to)
 {
+    Piece piece = game->board[from.row - 1][from.column - 'A'];
+
+    /* prise en passant : le pion pris est a cote du notre, pas sur la case d'arrivee */
+    if (isEnPassant(game, from, to)) {
+        game->board[from.row - 1][to.column - 'A'].type = EMPTY;
+        game->board[from.row - 1][to.column - 'A'].color = NONE;
+    }
+
+    /* on retient un pion qui avance de deux cases : il peut etre pris en passant
+       au coup suivant seulement, donc tout autre coup efface cette memoire */
+    if (piece.type == PAWN && abs(to.row - from.row) == 2) {
+        game->hasDoublePawn = 1;
+        game->doublePawn = to;
+    } else {
+        game->hasDoublePawn = 0;
+    }
+
     game->board[to.row - 1][to.column - 'A'] = game->board[from.row - 1][from.column - 'A'];
 
     /* la case de depart devient vide */
     game->board[from.row - 1][from.column - 'A'].type = EMPTY;
     game->board[from.row - 1][from.column - 'A'].color = NONE;
+
+    /* promotion : un pion qui arrive sur la derniere rangee devient une dame */
+    if (game->board[to.row - 1][to.column - 'A'].type == PAWN && (to.row == 8 || to.row == 1)) {
+        game->board[to.row - 1][to.column - 'A'].type = QUEEN;
+    }
 }
 
 /* un tour de jeu */
