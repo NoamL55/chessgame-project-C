@@ -1,4 +1,4 @@
-#include "rook.h"
+#include "chesslib.h"
 
 /* deplacement de la tour */
 int rookMove(Piece **board, Position from, Position to)

@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include "king.h"
+#include "chesslib.h"
 
 /* deplacement du roi */
 int kingMove(Piece **board, Position from, Position to)

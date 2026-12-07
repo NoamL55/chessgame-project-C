@@ -4,8 +4,8 @@
 # ------------------------------------------
 
 CC= gcc
-CFLAGS= -O2 -g -Wall -Werror -ansi -Wno-unused-result -I./include
-CLIBS= -lm
+CFLAGS= -O2 -g -Wall -Werror -ansi -Wno-unused-result -I./include $(shell sdl2-config --cflags)
+CLIBS= $(shell sdl2-config --libs) -lSDL2_image -lSDL2_gfx -lm
 EXE= chess
 OBJ= obj/
 SRC= src/
@@ -17,11 +17,7 @@ FILEO:= $(patsubst $(SRC)%.c,$(OBJ)%.o,$(FILEC))
 $(EXE) : $(FILEO)
 	$(CC) $(CFLAGS) -o $@ $^ $(CLIBS)
 
-$(OBJ)main.o : $(SRC)main.c $(FILEH)
-	@if [ ! -d "$(OBJ)" ]; then mkdir $(OBJ); fi;
-	$(CC) $(CFLAGS) -o $@ -c $<
-
-$(OBJ)%.o : $(SRC)%.c $(INCL)%.h
+$(OBJ)%.o : $(SRC)%.c $(FILEH)
 	@if [ ! -d "$(OBJ)" ]; then mkdir $(OBJ); fi;
 	$(CC) $(CFLAGS) -o $@ -c $<
 

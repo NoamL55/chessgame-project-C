@@ -1,13 +1,16 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include "game.h"
+#include "chesslib.h"
 
-int main(void)
+int main(int argc, char *argv[])
 {
     Game *game = createGame();
     int row;
 
-    playGame(game);
+    (void)argc;
+    (void)argv;
+
+    playWindow(game);
 
     for (row = 0; row < BOARD_SIZE; row++) {
         free(game->board[row]);
