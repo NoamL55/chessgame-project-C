@@ -143,6 +143,18 @@ void playWindow(Game *game)
     IMG_Init(IMG_INIT_PNG);
     loadImages(renderer, images);
 
+    /* le menu d'abord : si on ferme la fenetre, on ne lance pas la partie */
+    game->mode = showMenu(renderer);
+    if (game->mode == MODE_QUIT) {
+        running = 0;
+    } else if (game->mode == MODE_VS) {
+        SDL_SetWindowTitle(window, "Echecs - 2 joueurs");
+    } else if (game->mode == MODE_IA1) {
+        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 1");
+    } else {
+        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 2");
+    }
+
     while (running) {
         drawBoard(renderer, game, images, hasSelection, selected);
         SDL_RenderPresent(renderer);
