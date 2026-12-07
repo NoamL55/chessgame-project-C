@@ -212,6 +212,81 @@ void movePiece(Game *game, Position from, Position to)
     }
 }
 
+/* le joueur color a-t-il au moins un coup permis ?
+   On essaie chacune de ses pieces vers chacune des 64 cases. */
+int hasLegalMove(Game *game, Color color)
+{
+    Position from;
+    Position to;
+    int fromRow;
+    int fromColumn;
+    int toRow;
+    int toColumn;
+
+    for (fromRow = 1; fromRow <= BOARD_SIZE; fromRow++) {
+        for (fromColumn = 0; fromColumn < BOARD_SIZE; fromColumn++) {
+            from.column = 'A' + fromColumn;
+            from.row = fromRow;
+
+            /* seulement les pieces de ce joueur */
+            if (getPiece(game->board, from).color != color) {
+                continue;
+            }
+
+            for (toRow = 1; toRow <= BOARD_SIZE; toRow++) {
+                for (toColumn = 0; toColumn < BOARD_SIZE; toColumn++) {
+                    to.column = 'A' + toColumn;
+                    to.row = toRow;
+
+                    /* un seul coup permis suffit : on s'arrete tout de suite */
+                    if (isValidMove(game, from, to) == 1) {
+                        return 1;
+                    }
+                }
+            }
+        }
+    }
+
+    /* aucune piece ne peut bouger */
+    return 0;
+}
+
+/* fin de partie ? On regarde le joueur dont c'est le tour. */
+GameResult gameResult(Game *game)
+{
+    /* il peut jouer : la partie continue */
+    if (hasLegalMove(game, game->player) == 1) {
+        return RESULT_NONE;
+    }
+
+    /* il ne peut pas jouer et son roi est attaque : echec et mat */
+    if (isInCheck(game, game->player) == 1) {
+        return RESULT_CHECKMATE;
+    }
+
+    /* il ne peut pas jouer mais son roi n'est pas attaque : pat */
+    return RESULT_STALEMATE;
+}
+
+/* nouvelle partie, sans refaire de malloc : on reutilise le meme plateau */
+void resetGame(Game *game)
+{
+    int row;
+    int column;
+
+    /* on vide toutes les cases : il peut rester des pieces au milieu */
+    for (row = 0; row < BOARD_SIZE; row++) {
+        for (column = 0; column < BOARD_SIZE; column++) {
+            game->board[row][column].type = EMPTY;
+            game->board[row][column].color = NONE;
+        }
+    }
+
+    initBoard(game->board);
+    game->player = WHITE;
+    game->hasDoublePawn = 0;
+}
+
 /* un tour de jeu */
 int playTurn(Game *game)
 {

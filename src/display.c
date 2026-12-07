@@ -40,8 +40,7 @@ static void freeImages(SDL_Texture *images[3][7])
 
 /* dessine les 64 cases, les pieces, et un petit carre noir sur chaque case
    ou la piece selectionnee peut aller */
-static void drawBoard(SDL_Renderer *renderer, Game *game, SDL_Texture *images[3][7],
-                      int hasSelection, Position selected)
+static void drawBoard(SDL_Renderer *renderer, Game *game, SDL_Texture *images[3][7], int hasSelection, Position selected)
 {
     Piece **board = game->board;
     int row;
@@ -117,6 +116,20 @@ static Position squareAt(int x, int y)
     return position;
 }
 
+/* le titre de la fenetre selon le mode choisi dans le menu */
+static void setTitle(SDL_Window *window, GameMode mode)
+{
+    if (mode == MODE_VS) {
+        SDL_SetWindowTitle(window, "Echecs - 2 joueurs");
+    } else if (mode == MODE_IA1) {
+        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 1");
+    } else if (mode == MODE_IA2) {
+        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 2");
+    } else {
+        SDL_SetWindowTitle(window, "Echecs");
+    }
+}
+
 /* la fenetre : ouverture, boucle des evenements, fermeture */
 void playWindow(Game *game)
 {
@@ -128,6 +141,9 @@ void playWindow(Game *game)
     Position selected;
     int hasSelection = 0;
     int running = 1;
+    GameResult result = RESULT_NONE;   /* RESULT_NONE tant que la partie continue */
+    int hovered = -1;                  /* bouton de l'ecran de fin sous la souris */
+    int button;
 
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "Erreur SDL_Init : %s\n", SDL_GetError());
@@ -143,26 +159,48 @@ void playWindow(Game *game)
     IMG_Init(IMG_INIT_PNG);
     loadImages(renderer, images);
 
-    /* le menu d'abord : si on ferme la fenetre, on ne lance pas la partie */
+    /* le menu d'abord : si on ferme la fenetre ou clique QUITTER, on s'arrete */
     game->mode = showMenu(renderer);
     if (game->mode == MODE_QUIT) {
         running = 0;
-    } else if (game->mode == MODE_VS) {
-        SDL_SetWindowTitle(window, "Echecs - 2 joueurs");
-    } else if (game->mode == MODE_IA1) {
-        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 1");
-    } else {
-        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 2");
     }
+    setTitle(window, game->mode);
 
     while (running) {
         drawBoard(renderer, game, images, hasSelection, selected);
+
+        /* partie finie : l'ecran de fin par-dessus le plateau */
+        if (result != RESULT_NONE) {
+            drawEndScreen(renderer, game, result, hovered);
+        }
         SDL_RenderPresent(renderer);
 
         /* on attend un evenement : la croix de la fenetre arrete la boucle */
         SDL_WaitEvent(&event);
         if (event.type == SDL_QUIT) {
             running = 0;
+        } else if (result != RESULT_NONE) {
+            /* partie finie : seuls les 2 boutons de l'ecran de fin comptent */
+            if (event.type == SDL_MOUSEMOTION) {
+                hovered = endButtonAt(event.motion.x, event.motion.y);
+            } else if (event.type == SDL_MOUSEBUTTONDOWN) {
+                button = endButtonAt(event.button.x, event.button.y);
+
+                if (button == 0) {
+                    /* MENU : nouvelle partie, puis on rechoisit le mode */
+                    resetGame(game);
+                    result = RESULT_NONE;
+                    hovered = -1;
+                    game->mode = showMenu(renderer);
+                    if (game->mode == MODE_QUIT) {
+                        running = 0;
+                    }
+                    setTitle(window, game->mode);
+                } else if (button == 1) {
+                    /* QUITTER */
+                    running = 0;
+                }
+            }
         } else if (event.type == SDL_MOUSEBUTTONDOWN) {
             clicked = squareAt(event.button.x, event.button.y);
 
@@ -182,6 +220,9 @@ void playWindow(Game *game)
                     } else {
                         game->player = WHITE;
                     }
+
+                    /* le nouveau joueur peut-il jouer ? sinon mat ou pat */
+                    result = gameResult(game);
                 }
                 hasSelection = 0;
             }
