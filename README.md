@@ -9,17 +9,24 @@ C'est un jeu d'echecs a 2 joueurs sur le meme ordi, avec une fenetre SDL2.
 - make (on utilise mingw32-make sur Windows)
 - SDL2, SDL2_image et SDL2_gfx
 
+Sur Ubuntu :
+
+```
+sudo apt install gcc make libsdl2-dev libsdl2-image-dev libsdl2-gfx-dev
+```
+
 ## Compiler et lancer
 
 Dans le dossier du projet :
 
 ```
-mingw32-make
-./chess.exe
+make
+./chess
 ```
 
-Sur Linux c'est juste `make` puis `./chess`.
+Sur Windows c'est `mingw32-make` puis `./chess.exe`.
 
+`make` compile le jeu et aussi les plugins.
 Pour supprimer les fichiers compiles : `make clean`
 
 ## Comment jouer
@@ -37,23 +44,17 @@ Ce qui marche :
 
 ## Plugins
 
-On peut rajouter des plugins au jeu. Un plugin c'est un fichier .c dans le dossier `plugins/` qu'on compile a part, et le jeu le charge au lancement.
+On peut rajouter des plugins au jeu. Un plugin c'est un fichier .c dans le dossier `plugins/`. Le make le compile dans le dossier `extensions/` et le jeu le charge au lancement.
 
 Pour l'instant il y a un plugin : `random.c`. Il melange les pieces de la derniere rangee au debut de la partie (comme aux echecs 960 : les fous sur des cases de couleur differente et le roi entre les deux tours). Les noirs ont la meme position en miroir.
 
-Pour compiler les plugins :
+Pour lancer le jeu avec un plugin, on met son chemin apres le nom du programme :
 
 ```
-make plugins
+./chess extensions/random.so
 ```
 
-Et pour lancer le jeu avec un plugin, on met son chemin apres le nom du programme :
-
-```
-./chess ./plugins/random.so
-```
-
-Sur Windows c'est `mingw32-make plugins` puis `./chess.exe ./plugins/random.dll`.
+Sur Windows c'est `./chess.exe extensions/random.dll`.
 Dans `src/plugin.c` on utilise dlopen sur Linux et LoadLibrary sur Windows (avec des #ifdef _WIN32 comme dans le cours).
 
 Un plugin peut soit changer la position de depart (fonction `pluginSetup`), soit ajouter une nouvelle piece (fonctions `pluginName`, `pluginSymbol`, `pluginMove` et `pluginStart`).

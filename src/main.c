@@ -8,7 +8,6 @@ int main(int argc, char *argv[])
     int row;
     int i;
 
-    /* Les plugins doivent etre charges AVANT createGame (qui place les pieces). */
     for (i = 1; i < argc; i++) {
         loadPlugin(argv[i]);
     }

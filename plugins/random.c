@@ -1,16 +1,9 @@
-/* Plugin de mise en place : melange la rangee du fond au debut de la partie
- * (regles du Chess960 : fous sur des cases de couleurs differentes,
- * roi entre les deux tours). Les noirs ont la meme position, en miroir.
- * Compilation : make plugins
- * Lancement   : ./chess ./plugins/random.so
- */
 #include <stdlib.h>
 #include <time.h>
 #include "chesslib.h"
 
 #define MAX_TRIES 1000
 
-/* Melange de Fisher-Yates. */
 static void shuffle(Piece row[BOARD_SIZE])
 {
     Piece tmp;
@@ -25,7 +18,6 @@ static void shuffle(Piece row[BOARD_SIZE])
     }
 }
 
-/* Verifie les regles du Chess960 (seulement si les pieces concernees sont presentes). */
 static int isValidRow(Piece row[BOARD_SIZE])
 {
     int bishops[2];
@@ -68,7 +60,6 @@ void pluginSetup(Piece **board)
         seeded = 1;
     }
 
-    /* On part de la rangee actuelle des blancs (elle peut contenir des pieces de plugins). */
     for (column = 0; column < BOARD_SIZE; column++) {
         row[column] = board[0][column];
     }
