@@ -5,7 +5,7 @@
 
 CC= gcc
 CFLAGS= -O2 -g -Wall -Werror -ansi -Wno-unused-result -I./include $(shell sdl2-config --cflags)
-CLIBS= $(shell sdl2-config --libs) -lSDL2_image -lSDL2_gfx -lm -ldl
+CLIBS= $(shell sdl2-config --libs) -lSDL2_image -lSDL2_gfx -lm
 EXE= chess
 OBJ= obj/
 SRC= src/
@@ -20,6 +20,7 @@ ifeq ($(OS),Windows_NT)
 PLUGEXT= .dll
 else
 PLUGEXT= .so
+CLIBS+= -ldl
 endif
 PLUGINS:= $(patsubst %.c,%$(PLUGEXT),$(wildcard $(PLUG)*.c))
 
