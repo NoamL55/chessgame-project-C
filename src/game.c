@@ -102,8 +102,6 @@ Game *createGame(void)
     initBoard(game->board);
     game->player = WHITE;
 
-    game->mode = MODE_VS;
-
     game->hasDoublePawn = 0;
     game->doublePawn.column = 'A';
     game->doublePawn.row = 1;
@@ -294,23 +292,23 @@ int hasLegalMove(Game *game, Color color)
     Position from;
     Position to;
     int fromRow;
-    int fromColumn;
+    char fromColumn;
     int toRow;
     int toColumn;
 
     for (fromRow = 1; fromRow <= BOARD_SIZE; fromRow++) {
-        for (fromColumn = 0; fromColumn < BOARD_SIZE; fromColumn++) {
-            from.column = 'A' + fromColumn;
+        for (fromColumn = 'A'; fromColumn <= 'H'; fromColumn++) {
             from.row = fromRow;
+            from.column = fromColumn;
 
             if (getPiece(game->board, from).color != color) {
                 continue;
             }
 
-            for (toRow = 1; toRow <= BOARD_SIZE; toRow++) {
+            for (toRow = 0; toRow < BOARD_SIZE; toRow++) {
                 for (toColumn = 0; toColumn < BOARD_SIZE; toColumn++) {
                     to.column = 'A' + toColumn;
-                    to.row = toRow;
+                    to.row = toRow + 1;
 
                     if (isValidMove(game, from, to) == 1) {
                         return 1;
@@ -327,53 +325,9 @@ GameResult gameResult(Game *game)
 {
     if (hasLegalMove(game, game->player) == 1) {
         return RESULT_NONE;
-    }
-
-    if (isInCheck(game, game->player) == 1) {
+    } else if (isInCheck(game, game->player) == 1) {
         return RESULT_CHECKMATE;
+    } else {
+        return RESULT_STALEMATE;
     }
-
-    return RESULT_STALEMATE;
-}
-
-void resetGame(Game *game)
-{
-    int row;
-    int column;
-
-    for (row = 0; row < BOARD_SIZE; row++) {
-        for (column = 0; column < BOARD_SIZE; column++) {
-            game->board[row][column].type = EMPTY;
-            game->board[row][column].color = NONE;
-        }
-    }
-
-    initBoard(game->board);
-    game->player = WHITE;
-    game->hasDoublePawn = 0;
-    game->moveCount = 0;
-}
-
-int playTurn(Game *game)
-{
-    Position from;
-    Position to;
-    Piece target;
-
-    printf("Au tour des %s\n", (game->player == WHITE) ? "Blancs" : "Noirs");
-
-    (void)from;
-    (void)to;
-    (void)target;
-    return 0;
-}
-
-void playGame(Game *game)
-{
-    int running = 1;
-
-    printBoard(game->board);
-
-    while (running)
-        running = playTurn(game);
 }

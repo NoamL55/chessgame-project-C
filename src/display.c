@@ -98,19 +98,6 @@ static Position squareAt(int x, int y)
     return position;
 }
 
-static void setTitle(SDL_Window *window, GameMode mode)
-{
-    if (mode == MODE_VS) {
-        SDL_SetWindowTitle(window, "Echecs - 2 joueurs");
-    } else if (mode == MODE_IA1) {
-        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 1");
-    } else if (mode == MODE_IA2) {
-        SDL_SetWindowTitle(window, "Echecs - contre l'IA niveau 2");
-    } else {
-        SDL_SetWindowTitle(window, "Echecs");
-    }
-}
-
 void playWindow(Game *game)
 {
     SDL_Window *window = NULL;
@@ -122,7 +109,6 @@ void playWindow(Game *game)
     int hasSelection = 0;
     int running = 1;
     GameResult result = RESULT_NONE;
-    int button;
 
     if (SDL_Init(SDL_INIT_VIDEO) != 0) {
         fprintf(stderr, "Erreur SDL_Init : %s\n", SDL_GetError());
@@ -138,40 +124,14 @@ void playWindow(Game *game)
     IMG_Init(IMG_INIT_PNG);
     loadImages(renderer, images);
 
-    game->mode = showMenu(renderer);
-    if (game->mode == MODE_QUIT) {
-        running = 0;
-    }
-    setTitle(window, game->mode);
-
     while (running) {
         drawBoard(renderer, game, images, hasSelection, selected);
-
-        if (result != RESULT_NONE) {
-            drawEndScreen(renderer, game, result);
-        }
         SDL_RenderPresent(renderer);
 
         SDL_WaitEvent(&event);
         if (event.type == SDL_QUIT) {
             running = 0;
-        } else if (result != RESULT_NONE) {
-            if (event.type == SDL_MOUSEBUTTONDOWN) {
-                button = endButtonAt(event.button.x, event.button.y);
-
-                if (button == 0) {
-                    resetGame(game);
-                    result = RESULT_NONE;
-                    game->mode = showMenu(renderer);
-                    if (game->mode == MODE_QUIT) {
-                        running = 0;
-                    }
-                    setTitle(window, game->mode);
-                } else if (button == 1) {
-                    running = 0;
-                }
-            }
-        } else if (event.type == SDL_MOUSEBUTTONDOWN) {
+        } else if (event.type == SDL_MOUSEBUTTONDOWN && result == RESULT_NONE) {
             clicked = squareAt(event.button.x, event.button.y);
 
             if (!hasSelection) {
