@@ -135,8 +135,7 @@ static void drawResult(SDL_Renderer *renderer, Game *game, GameResult result)
         return;
     }
 
-    boxRGBA(renderer, 196, 276, 444, 364, 0, 0, 0, 255);
-    boxRGBA(renderer, 200, 280, 440, 360, 245, 222, 179, 255);
+    boxRGBA(renderer, 200, 280, 440, 360, 255, 255, 255, 255);
 
     if (result == RESULT_CHECKMATE) {
         drawText(renderer, "ECHEC ET MAT", 300);
