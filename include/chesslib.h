@@ -46,6 +46,44 @@ int bishopMove(Piece **board, Position from, Position to);
 int queenMove(Piece **board, Position from, Position to);
 int kingMove(Piece **board, Position from, Position to);
 
+/* ---------- Plugins ---------- */
+
+#define MAX_PLUGINS 8
+#define MAX_PIECE_TYPES (KING + 1 + MAX_PLUGINS)
+#define MAX_PLUGIN_START (BOARD_SIZE * 2)
+
+typedef const char *(*PluginNameFunc)(void);
+typedef char (*PluginSymbolFunc)(void);
+typedef int (*PluginMoveFunc)(Piece **board, Position from, Position to);
+typedef int (*PluginStartFunc)(Position squares[], int max);
+typedef void (*PluginSetupFunc)(Piece **board);
+
+typedef struct Plugin Plugin;
+struct Plugin {
+    void *handle;
+    const char *name;
+    char symbol;
+    PluginMoveFunc move;
+    int startCount;
+    Position start[MAX_PLUGIN_START];
+};
+
+int loadPlugin(const char *path);
+
+void unloadPlugins(void);
+
+int pluginCount(void);
+
+int isPluginType(PieceType type);
+
+const Plugin *getPlugin(PieceType type);
+
+PieceType pluginType(int index);
+
+void placePluginPieces(Piece **board);
+
+void applyPluginSetups(Piece **board);
+
 typedef enum {
     RESULT_NONE,
     RESULT_CHECKMATE,

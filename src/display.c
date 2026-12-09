@@ -7,7 +7,7 @@
 #include <SDL2/SDL2_gfxPrimitives.h>
 #include "chesslib.h"
 
-static void loadImages(SDL_Renderer *renderer, SDL_Texture *images[3][7])
+static void loadImages(SDL_Renderer *renderer, SDL_Texture *images[3][MAX_PIECE_TYPES])
 {
     char colorLetters[3] = {' ', 'w', 'b'};
     char typeLetters[7] = {' ', 'P', 'R', 'N', 'B', 'Q', 'K'};
@@ -23,7 +23,7 @@ static void loadImages(SDL_Renderer *renderer, SDL_Texture *images[3][7])
     }
 }
 
-static void freeImages(SDL_Texture *images[3][7])
+static void freeImages(SDL_Texture *images[3][MAX_PIECE_TYPES])
 {
     int color;
     int type;
@@ -36,7 +36,28 @@ static void freeImages(SDL_Texture *images[3][7])
     }
 }
 
-static void drawBoard(SDL_Renderer *renderer, Game *game, SDL_Texture *images[3][7], int hasSelection, Position selected)
+static void drawPluginPiece(SDL_Renderer *renderer, Piece piece, int x, int y)
+{
+    int centerX = x + SQUARE_SIZE / 2;
+    int centerY = y + SQUARE_SIZE / 2;
+    char symbol = '?';
+
+    if (isPluginType(piece.type)) {
+        symbol = getPlugin(piece.type)->symbol;
+    }
+
+    if (piece.color == WHITE) {
+        filledCircleRGBA(renderer, centerX, centerY, 26, 255, 255, 255, 255);
+        circleRGBA(renderer, centerX, centerY, 26, 0, 0, 0, 255);
+        characterRGBA(renderer, centerX - 4, centerY - 4, symbol, 0, 0, 0, 255);
+    } else {
+        filledCircleRGBA(renderer, centerX, centerY, 26, 30, 30, 30, 255);
+        circleRGBA(renderer, centerX, centerY, 26, 255, 255, 255, 255);
+        characterRGBA(renderer, centerX - 4, centerY - 4, symbol, 255, 255, 255, 255);
+    }
+}
+
+static void drawBoard(SDL_Renderer *renderer, Game *game, SDL_Texture *images[3][MAX_PIECE_TYPES], int hasSelection, Position selected)
 {
     Piece **board = game->board;
     int row;
@@ -75,7 +96,11 @@ static void drawBoard(SDL_Renderer *renderer, Game *game, SDL_Texture *images[3]
                 rect.w = 60;
                 rect.h = 60;
 
-                SDL_RenderCopy(renderer, images[piece.color][piece.type], NULL, &rect);
+                if (images[piece.color][piece.type] != NULL) {
+                    SDL_RenderCopy(renderer, images[piece.color][piece.type], NULL, &rect);
+                } else {
+                    drawPluginPiece(renderer, piece, x, y);
+                }
             }
 
             current.column = 'A' + column;
@@ -154,7 +179,7 @@ void playWindow(Game *game)
 {
     SDL_Window *window = NULL;
     SDL_Renderer *renderer = NULL;
-    SDL_Texture *images[3][7];
+    SDL_Texture *images[3][MAX_PIECE_TYPES];
     SDL_Event event;
     Position clicked;
     Position selected;
