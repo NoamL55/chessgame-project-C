@@ -3,6 +3,95 @@
 #include <assert.h>
 #include "chesslib.h"
 
+void addMove(Game *game, Position from, Position to)
+{
+    if (game->moveCount == game->moveCapacity) {
+        game->moveCapacity = game->moveCapacity * 2;
+        assert((game->moves = (Move *)realloc(game->moves, game->moveCapacity * sizeof(Move))) != NULL);
+    }
+
+    game->moves[game->moveCount].from = from;
+    game->moves[game->moveCount].to = to;
+    game->moves[game->moveCount].piece = getPiece(game->board, from);
+    game->moveCount++;
+}
+
+int hasMoved(Game *game, Position square)
+{
+    int i;
+
+    for (i = 0; i < game->moveCount; i++) {
+        if ((game->moves[i].from.column == square.column && game->moves[i].from.row == square.row)
+            || (game->moves[i].to.column == square.column && game->moves[i].to.row == square.row)) {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+int isCastling(Game *game, Position from, Position to)
+{
+    Piece king = getPiece(game->board, from);
+    Piece rook;
+    Position corner;
+    Position current;
+    int columnStep;
+
+    if (king.type != KING) {
+        return 0;
+    }
+
+    if (hasMoved(game, from) == 1) {
+        return 0;
+    }
+
+    if (to.row != from.row || abs(to.column - from.column) != 2) {
+        return 0;
+    }
+
+    if (king.color == WHITE) {
+        corner.row = 1;
+    } else {
+        corner.row = 8;
+    }
+
+    corner.column = 'A';
+    if (from.column < to.column) {
+        corner.column = 'H';
+    }
+
+    rook = getPiece(game->board, corner);
+
+    if (rook.type != ROOK || rook.color != king.color || hasMoved(game, corner) == 1) {
+        return 0;
+    }
+
+    if (corner.column == 'H') {
+        columnStep = 1;
+    } else {
+        columnStep = -1;
+    }
+
+    current.row = from.row;
+    current.column = from.column + columnStep;
+
+    while (current.column != corner.column) {
+        if (getPiece(game->board, current).type != EMPTY) {
+            return 0;
+        }
+        current.column += columnStep;
+    }
+
+    current.column = from.column + columnStep;
+
+    if (isInCheck(game, king.color) == 1 || leavesKingInCheck(game, from, current) == 1) {
+        return 0;
+    }
+
+    return 1;
+}
+
 Game *createGame(void)
 {
     Game *game = NULL;
@@ -18,6 +107,10 @@ Game *createGame(void)
     game->hasDoublePawn = 0;
     game->doublePawn.column = 'A';
     game->doublePawn.row = 1;
+
+    game->moveCapacity = 100;
+    game->moveCount = 0;
+    assert((game->moves = (Move *)malloc(game->moveCapacity * sizeof(Move))) != NULL);
 
     return game;
 }
@@ -140,10 +233,8 @@ int isValidMove(Game *game, Position from, Position to)
         return 0;
     }
 
-    /* TODO roque : a faire (le roi et la tour n'ont jamais bouge, les cases entre
-       eux sont vides, le roi n'est pas en echec et ne traverse pas une case attaquee) */
-
-    if (!isEnPassant(game, from, to) && pieceRule(game->board, from, to) == 0) {
+    if (!isEnPassant(game, from, to) && !isCastling(game, from, to)
+        && pieceRule(game->board, from, to) == 0) {
         return 0;
     }
 
@@ -157,6 +248,11 @@ int isValidMove(Game *game, Position from, Position to)
 void movePiece(Game *game, Position from, Position to)
 {
     Piece piece = game->board[from.row - 1][from.column - 'A'];
+    int castling = isCastling(game, from, to);
+    char rookColumn;
+    char rookTo;
+
+    addMove(game, from, to);
 
     if (isEnPassant(game, from, to)) {
         game->board[from.row - 1][to.column - 'A'].type = EMPTY;
@@ -174,6 +270,19 @@ void movePiece(Game *game, Position from, Position to)
 
     game->board[from.row - 1][from.column - 'A'].type = EMPTY;
     game->board[from.row - 1][from.column - 'A'].color = NONE;
+
+    if (castling == 1) {
+        rookColumn = 'A';
+        rookTo = from.column - 1;
+        if (from.column < to.column) {
+            rookColumn = 'H';
+            rookTo = from.column + 1;
+        }
+
+        game->board[from.row - 1][rookTo - 'A'] = game->board[from.row - 1][rookColumn - 'A'];
+        game->board[from.row - 1][rookColumn - 'A'].type = EMPTY;
+        game->board[from.row - 1][rookColumn - 'A'].color = NONE;
+    }
 
     if (game->board[to.row - 1][to.column - 'A'].type == PAWN && (to.row == 8 || to.row == 1)) {
         game->board[to.row - 1][to.column - 'A'].type = QUEEN;
@@ -242,6 +351,7 @@ void resetGame(Game *game)
     initBoard(game->board);
     game->player = WHITE;
     game->hasDoublePawn = 0;
+    game->moveCount = 0;
 }
 
 int playTurn(Game *game)
