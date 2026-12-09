@@ -18,6 +18,8 @@ int main(int argc, char *argv[])
     }
     free(game->board);
     game->board = NULL;
+    free(game->moves);
+    game->moves = NULL;
     free(game);
     game = NULL;
 
