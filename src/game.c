@@ -148,6 +148,9 @@ int pieceRule(Piece **board, Position from, Position to)
         case KING:
             return kingMove(board, from, to);
         default:
+            if (isPluginType(getPiece(board, from).type)) {
+                return getPlugin(getPiece(board, from).type)->move(board, from, to);
+            }
             return 0;
     }
 }

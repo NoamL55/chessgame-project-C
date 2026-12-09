@@ -38,4 +38,6 @@ void initBoard(Piece **board)
         board[7][column].type = order[column];
         board[7][column].color = BLACK;
     }
+    placePluginPieces(board);
+    applyPluginSetups(board);
 }

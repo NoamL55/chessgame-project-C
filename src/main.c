@@ -4,11 +4,16 @@
 
 int main(int argc, char *argv[])
 {
-    Game *game = createGame();
+    Game *game = NULL;
     int row;
+    int i;
 
-    (void)argc;
-    (void)argv;
+    /* Les plugins doivent etre charges AVANT createGame (qui place les pieces). */
+    for (i = 1; i < argc; i++) {
+        loadPlugin(argv[i]);
+    }
+
+    game = createGame();
 
     playWindow(game);
 
@@ -22,6 +27,8 @@ int main(int argc, char *argv[])
     game->moves = NULL;
     free(game);
     game = NULL;
+
+    unloadPlugins();
 
     return 0;
 }
