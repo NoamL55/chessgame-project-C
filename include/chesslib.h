@@ -46,8 +46,6 @@ int bishopMove(Piece **board, Position from, Position to);
 int queenMove(Piece **board, Position from, Position to);
 int kingMove(Piece **board, Position from, Position to);
 
-/* ---------- Plugins ---------- */
-
 #define MAX_PLUGINS 8
 #define MAX_PIECE_TYPES (KING + 1 + MAX_PLUGINS)
 #define MAX_PLUGIN_START (BOARD_SIZE * 2)

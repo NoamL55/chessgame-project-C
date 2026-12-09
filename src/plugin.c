@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <stdlib.h>
-#ifdef _WIN32 /* Version Windows, comme dans l'exercice 140 du cours */
+#ifdef _WIN32
 #include <windows.h>
 #define OPENLIB(libname) ((void *)LoadLibraryA(libname))
 #define LIBFUNC(lib, fn) ((void *)GetProcAddress((HMODULE)(lib), (fn)))
@@ -18,7 +18,6 @@
 static Plugin plugins[MAX_PLUGINS];
 static int count = 0;
 
-/* Plugins de mise en place : ils modifient le plateau apres l'initialisation. */
 static void *setupHandles[MAX_PLUGINS];
 static PluginSetupFunc setups[MAX_PLUGINS];
 static int setupCount = 0;
@@ -39,7 +38,6 @@ int loadPlugin(const char *path)
         return 0;
     }
 
-    /* Plugin de mise en place (ex : position aleatoire) : il definit pluginSetup. */
     setup = (PluginSetupFunc)LIBFUNC(handle, "pluginSetup");
     if (setup != NULL) {
         if (setupCount >= MAX_PLUGINS) {
@@ -85,7 +83,6 @@ int loadPlugin(const char *path)
     plugin->move = move;
     plugin->startCount = 0;
 
-    /* pluginStart est facultatif : sans lui, la piece n'est pas placee au depart. */
     start = (PluginStartFunc)LIBFUNC(handle, "pluginStart");
     if (start != NULL) {
         plugin->startCount = start(plugin->start, MAX_PLUGIN_START);
@@ -159,11 +156,9 @@ void placePluginPieces(Piece **board)
                 continue;
             }
 
-            /* Case cote blancs. */
             board[square.row - 1][square.column - 'A'].type = pluginType(i);
             board[square.row - 1][square.column - 'A'].color = WHITE;
 
-            /* Case miroir cote noirs. */
             board[BOARD_SIZE - square.row][square.column - 'A'].type = pluginType(i);
             board[BOARD_SIZE - square.row][square.column - 'A'].color = BLACK;
         }
