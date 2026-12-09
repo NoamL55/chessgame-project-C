@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
+#include <string.h>
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_image.h>
 #include <SDL2/SDL2_gfxPrimitives.h>
@@ -98,6 +99,58 @@ static Position squareAt(int x, int y)
     return position;
 }
 
+static void drawText(SDL_Renderer *renderer, const char *text, int y)
+{
+    int x = (WINDOW_SIZE - (int)strlen(text) * 8) / 2;
+
+    stringRGBA(renderer, x, y, text, 0, 0, 0, 255);
+}
+
+static int showStart(SDL_Renderer *renderer)
+{
+    SDL_Event event;
+
+    while (1) {
+        boxRGBA(renderer, 0, 0, WINDOW_SIZE, WINDOW_SIZE, 245, 222, 179, 255);
+        drawText(renderer, "ECHECS", 220);
+        boxRGBA(renderer, 220, 290, 420, 350, 139, 69, 19, 255);
+        stringRGBA(renderer, 300, 316, "JOUER", 255, 255, 255, 255);
+        SDL_RenderPresent(renderer);
+
+        SDL_WaitEvent(&event);
+        if (event.type == SDL_QUIT) {
+            return 0;
+        }
+        if (event.type == SDL_MOUSEBUTTONDOWN
+            && event.button.x >= 220 && event.button.x <= 420
+            && event.button.y >= 290 && event.button.y <= 350) {
+            return 1;
+        }
+    }
+}
+
+static void drawResult(SDL_Renderer *renderer, Game *game, GameResult result)
+{
+    if (result == RESULT_NONE) {
+        return;
+    }
+
+    boxRGBA(renderer, 196, 276, 444, 364, 0, 0, 0, 255);
+    boxRGBA(renderer, 200, 280, 440, 360, 245, 222, 179, 255);
+
+    if (result == RESULT_CHECKMATE) {
+        drawText(renderer, "ECHEC ET MAT", 300);
+        if (game->player == WHITE) {
+            drawText(renderer, "Les Noirs gagnent", 330);
+        } else {
+            drawText(renderer, "Les Blancs gagnent", 330);
+        }
+    } else {
+        drawText(renderer, "PAT", 300);
+        drawText(renderer, "Match nul", 330);
+    }
+}
+
 void playWindow(Game *game)
 {
     SDL_Window *window = NULL;
@@ -124,8 +177,11 @@ void playWindow(Game *game)
     IMG_Init(IMG_INIT_PNG);
     loadImages(renderer, images);
 
+    running = showStart(renderer);
+
     while (running) {
         drawBoard(renderer, game, images, hasSelection, selected);
+        drawResult(renderer, game, result);
         SDL_RenderPresent(renderer);
 
         SDL_WaitEvent(&event);
