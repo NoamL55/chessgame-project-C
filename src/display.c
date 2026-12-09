@@ -15,6 +15,12 @@ static void loadImages(SDL_Renderer *renderer, SDL_Texture *images[3][MAX_PIECE_
     int color;
     int type;
 
+    for (color = 0; color < 3; color++) {
+        for (type = 0; type < MAX_PIECE_TYPES; type++) {
+            images[color][type] = NULL;
+        }
+    }
+
     for (color = WHITE; color <= BLACK; color++) {
         for (type = PAWN; type <= KING; type++) {
             sprintf(path, "images/%c%c.png", colorLetters[color], typeLetters[type]);
