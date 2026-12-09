@@ -353,27 +353,3 @@ void resetGame(Game *game)
     game->hasDoublePawn = 0;
     game->moveCount = 0;
 }
-
-int playTurn(Game *game)
-{
-    Position from;
-    Position to;
-    Piece target;
-
-    printf("Au tour des %s\n", (game->player == WHITE) ? "Blancs" : "Noirs");
-
-    (void)from;
-    (void)to;
-    (void)target;
-    return 0;
-}
-
-void playGame(Game *game)
-{
-    int running = 1;
-
-    printBoard(game->board);
-
-    while (running)
-        running = playTurn(game);
-}
