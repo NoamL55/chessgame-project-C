@@ -1,6 +1,18 @@
 #include <stdio.h>
 #include <stdlib.h>
+#ifdef _WIN32 /* Version Windows, comme dans l'exercice 140 du cours */
+#include <windows.h>
+#define OPENLIB(libname) ((void *)LoadLibraryA(libname))
+#define LIBFUNC(lib, fn) ((void *)GetProcAddress((HMODULE)(lib), (fn)))
+#define CLOSELIB(lib) FreeLibrary((HMODULE)(lib))
+#define LIBERROR() "LoadLibrary a echoue"
+#else
 #include <dlfcn.h>
+#define OPENLIB(libname) dlopen((libname), RTLD_NOW)
+#define LIBFUNC(lib, fn) dlsym((lib), (fn))
+#define CLOSELIB(lib) dlclose(lib)
+#define LIBERROR() dlerror()
+#endif
 #include "chesslib.h"
 
 static Plugin plugins[MAX_PLUGINS];
@@ -22,17 +34,17 @@ int loadPlugin(const char *path)
     Plugin *plugin = NULL;
     int i;
 
-    if ((handle = dlopen(path, RTLD_NOW)) == NULL) {
-        fprintf(stderr, "Erreur d'ouverture du plugin \"%s\"\n%s\n", path, dlerror());
+    if ((handle = OPENLIB(path)) == NULL) {
+        fprintf(stderr, "Erreur d'ouverture du plugin \"%s\"\n%s\n", path, LIBERROR());
         return 0;
     }
 
     /* Plugin de mise en place (ex : position aleatoire) : il definit pluginSetup. */
-    setup = (PluginSetupFunc)dlsym(handle, "pluginSetup");
+    setup = (PluginSetupFunc)LIBFUNC(handle, "pluginSetup");
     if (setup != NULL) {
         if (setupCount >= MAX_PLUGINS) {
             fprintf(stderr, "Trop de plugins de mise en place, \"%s\" ignore\n", path);
-            dlclose(handle);
+            CLOSELIB(handle);
             return 0;
         }
         setupHandles[setupCount] = handle;
@@ -44,24 +56,24 @@ int loadPlugin(const char *path)
 
     if (count >= MAX_PLUGINS) {
         fprintf(stderr, "Trop de plugins (max %d), \"%s\" ignore\n", MAX_PLUGINS, path);
-        dlclose(handle);
+        CLOSELIB(handle);
         return 0;
     }
 
-    name = (PluginNameFunc)dlsym(handle, "pluginName");
-    symbol = (PluginSymbolFunc)dlsym(handle, "pluginSymbol");
-    move = (PluginMoveFunc)dlsym(handle, "pluginMove");
+    name = (PluginNameFunc)LIBFUNC(handle, "pluginName");
+    symbol = (PluginSymbolFunc)LIBFUNC(handle, "pluginSymbol");
+    move = (PluginMoveFunc)LIBFUNC(handle, "pluginMove");
 
     if (name == NULL || symbol == NULL || move == NULL) {
         fprintf(stderr, "Plugin \"%s\" invalide : il doit definir pluginName, pluginSymbol et pluginMove\n", path);
-        dlclose(handle);
+        CLOSELIB(handle);
         return 0;
     }
 
     for (i = 0; i < count; i++) {
         if (plugins[i].symbol == symbol()) {
             fprintf(stderr, "Plugin \"%s\" ignore : symbole '%c' deja utilise\n", path, symbol());
-            dlclose(handle);
+            CLOSELIB(handle);
             return 0;
         }
     }
@@ -74,7 +86,7 @@ int loadPlugin(const char *path)
     plugin->startCount = 0;
 
     /* pluginStart est facultatif : sans lui, la piece n'est pas placee au depart. */
-    start = (PluginStartFunc)dlsym(handle, "pluginStart");
+    start = (PluginStartFunc)LIBFUNC(handle, "pluginStart");
     if (start != NULL) {
         plugin->startCount = start(plugin->start, MAX_PLUGIN_START);
         if (plugin->startCount < 0) {
@@ -96,13 +108,13 @@ void unloadPlugins(void)
     int i;
 
     for (i = 0; i < count; i++) {
-        dlclose(plugins[i].handle);
+        CLOSELIB(plugins[i].handle);
         plugins[i].handle = NULL;
     }
     count = 0;
 
     for (i = 0; i < setupCount; i++) {
-        dlclose(setupHandles[i]);
+        CLOSELIB(setupHandles[i]);
         setupHandles[i] = NULL;
         setups[i] = NULL;
     }
