@@ -65,6 +65,13 @@ typedef enum {
     RESULT_STALEMATE
 } GameResult;
 
+typedef struct Move Move;
+struct Move {
+    Position from;
+    Position to;
+    Piece piece;
+};
+
 typedef struct Game Game;
 struct Game {
     Piece **board;
@@ -72,6 +79,9 @@ struct Game {
     GameMode mode;
     int hasDoublePawn;
     Position doublePawn;
+    Move *moves;
+    int moveCount;
+    int moveCapacity;
 };
 
 Game *createGame(void);
@@ -81,6 +91,12 @@ int pieceRule(Piece **board, Position from, Position to);
 int isInCheck(Game *game, Color color);
 
 int leavesKingInCheck(Game *game, Position from, Position to);
+
+void addMove(Game *game, Position from, Position to);
+
+int hasMoved(Game *game, Position square);
+
+int isCastling(Game *game, Position from, Position to);
 
 int isEnPassant(Game *game, Position from, Position to);
 
