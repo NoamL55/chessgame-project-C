@@ -102,8 +102,6 @@ Game *createGame(void)
     initBoard(game->board);
     game->player = WHITE;
 
-    game->mode = MODE_VS;
-
     game->hasDoublePawn = 0;
     game->doublePawn.column = 'A';
     game->doublePawn.row = 1;
@@ -332,22 +330,4 @@ GameResult gameResult(Game *game)
     } else {
         return RESULT_STALEMATE;
     }
-}
-
-void resetGame(Game *game)
-{
-    int row;
-    int column;
-
-    for (row = 0; row < BOARD_SIZE; row++) {
-        for (column = 0; column < BOARD_SIZE; column++) {
-            game->board[row][column].type = EMPTY;
-            game->board[row][column].color = NONE;
-        }
-    }
-
-    initBoard(game->board);
-    game->player = WHITE;
-    game->hasDoublePawn = 0;
-    game->moveCount = 0;
 }

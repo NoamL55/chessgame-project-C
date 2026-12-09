@@ -47,13 +47,6 @@ int queenMove(Piece **board, Position from, Position to);
 int kingMove(Piece **board, Position from, Position to);
 
 typedef enum {
-    MODE_QUIT,
-    MODE_VS,
-    MODE_IA1,
-    MODE_IA2
-} GameMode;
-
-typedef enum {
     RESULT_NONE,
     RESULT_CHECKMATE,
     RESULT_STALEMATE
@@ -70,7 +63,6 @@ typedef struct Game Game;
 struct Game {
     Piece **board;
     Color player;
-    GameMode mode;
     int hasDoublePawn;
     Position doublePawn;
     Move *moves;
@@ -102,16 +94,8 @@ int hasLegalMove(Game *game, Color color);
 
 GameResult gameResult(Game *game);
 
-void resetGame(Game *game);
-
 #define SQUARE_SIZE 80
 #define WINDOW_SIZE (BOARD_SIZE * SQUARE_SIZE)
-
-GameMode showMenu(SDL_Renderer *renderer);
-
-void drawEndScreen(SDL_Renderer *renderer, Game *game, GameResult result);
-
-int endButtonAt(int x, int y);
 
 void playWindow(Game *game);
 
