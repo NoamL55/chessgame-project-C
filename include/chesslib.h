@@ -27,8 +27,6 @@ struct Piece {
     Color color;
 };
 
-void pieceCode(Piece piece, char code[3]);
-
 typedef struct Position Position;
 struct Position {
     char column;
@@ -37,13 +35,9 @@ struct Position {
 
 Piece getPiece(Piece **board, Position position);
 
-int isOnBoard(Position position);
-
 Piece **createBoard(void);
 
 void initBoard(Piece **board);
-
-void printBoard(Piece **board);
 
 int pawnMove(Piece **board, Position from, Position to);
 int rookMove(Piece **board, Position from, Position to);
@@ -109,10 +103,6 @@ int hasLegalMove(Game *game, Color color);
 GameResult gameResult(Game *game);
 
 void resetGame(Game *game);
-
-int playTurn(Game *game);
-
-void playGame(Game *game);
 
 #define SQUARE_SIZE 80
 #define WINDOW_SIZE (BOARD_SIZE * SQUARE_SIZE)
